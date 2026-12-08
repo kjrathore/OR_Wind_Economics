@@ -26,6 +26,10 @@ Legend: `[x]` done · `[ ]` open · **P1** next up · (R) needs restricted-data 
 - [x] Presets: 2024 Coos Bay WEA, Brookings WEA, pilot-scale (~17 km²)
 - [x] Methods & caveats page; evidence tags (measured / modelled / context / scenario)
 - [x] Colour-blind-safe palette toggle (validated one-hue ramp); dark mode; phone layout with Layers toggle
+- [x] Simple public view (`index.html`, 2026-12-08): guided tour, fishing-activity map, 2024 proposal outlines, off-limits hatching,
+      size slider (1–150 sq mi), random farm on open water or draw your own, plain-language fishing / ports / power / jobs.
+      Detailed dashboard kept as `research.html`.
+- [ ] **P1** Per-fishery fishing maps in the simple view's fishery picker once ODFW effort layers arrive (options are stubbed "coming soon")
 - [ ] **P1** Usability pass with 2–3 non-GIS colleagues; fix wording
 - [ ] **P1** Confirm basemap terms for public deployment (Esri tiles) or self-host a PMTiles basemap
 - [ ] Keyboard-accessible box entry (type coordinates / pick a preset size) — map dragging isn't keyboard-friendly

@@ -44,9 +44,12 @@ pipeline/
   build_context.py  Call Areas, WEAs, counties, ports, cables -> context.geojson
   ports.csv         port locations + ODFW port-group mapping (hand-curated)
 web/
-  index.html        the dashboard (static; no build step)
+  index.html        simple view for the public: size → place (random or draw) → plain-language impacts
+  research.html     detailed view: all layers, suitability mix, county tables, jobs scenarios
   methods.html      methods & caveats shown to users
-  src/app.js        map, box drawing, panels
+  src/simple.js     simple view (farm = any polygon; 2024 proposals measured on their real outline)
+  src/tour.js       first-visit walkthrough (no dependencies)
+  src/app.js        detailed view: map, box drawing, panels
   src/hexstore.js   in-memory footprint query engine (browser + Node)
   bench/            latency benchmark
   data/             build output served to the browser (gitignored)

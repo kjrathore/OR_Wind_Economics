@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Oregon Wind Footprint Explorer</title>
-  <meta name="description" content="Draw a box off the Oregon coast and see siting suitability, fishing importance, and the ports and county economies connected to that ocean space.">
+  <title>Oregon Wind &amp; Fishing Map</title>
+  <meta name="description" content="Place a wind farm off the southern Oregon coast and see, in plain terms, what it could mean for fishing, ports, power and jobs.">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="simple">
   <header class="topbar">
     <div class="brand">
-      <h1>Oregon Wind Footprint Explorer</h1>
-      <p class="sub">Research prototype · Oregon State University · public data only</p>
+      <h1>What if a wind farm were here?</h1>
+      <p class="sub">Oregon State University research project · public data</p>
     </div>
     <nav class="toplinks">
-      <a href="methods.html">Methods &amp; caveats</a>
+      <button id="btn-tour" class="btn">How it works</button>
+      <a href="research.html" id="link-detail">Detailed view</a>
     </nav>
   </header>
 
@@ -23,115 +24,71 @@
     <section class="mapwrap" aria-label="Map">
       <div id="map"></div>
 
-      <div class="mapctl card" id="mapctl">
-        <div class="ctl-row">
-          <button id="btn-draw" class="btn primary" aria-pressed="false">Draw a box</button>
-          <button id="btn-clear" class="btn" disabled>Clear</button>
-          <button id="btn-layers" class="btn only-narrow" aria-expanded="false" aria-controls="ctl-more">Layers</button>
+      <div class="maplegend card" id="maplegend">
+        <div id="legend-fishing">
+          <label class="legend-title" for="sel-fishery">Where fishing happens</label>
+          <select id="sel-fishery" aria-label="Which fishery">
+            <option value="all">All fisheries combined</option>
+            <option disabled>Dungeness crab (coming soon)</option>
+            <option disabled>Pink shrimp (coming soon)</option>
+            <option disabled>Pacific hake / whiting (coming soon)</option>
+            <option disabled>Groundfish (coming soon)</option>
+            <option disabled>Albacore tuna (coming soon)</option>
+          </select>
+          <div class="ramp" id="fish-ramp"></div>
+          <label class="toggle"><input type="checkbox" id="chk-fishing" checked> Show on map</label>
         </div>
-        <div class="ctl-row presets" role="group" aria-label="Example footprints">
-          <span class="muted">Try:</span>
-          <button class="chip" data-preset="coos">Coos Bay WEA</button>
-          <button class="chip" data-preset="brookings">Brookings WEA</button>
-          <button class="chip" data-preset="pilot">Pilot-scale</button>
-        </div>
-        <div id="ctl-more" class="ctl-more">
-        <label class="ctl-field">
-          <span>Map layer</span>
-          <select id="sel-layer"></select>
-        </label>
-        <div class="ctl-row">
-          <label class="ctl-inline"><span>Opacity</span><input id="rng-opacity" type="range" min="0" max="1" step="0.05" value="0.75"></label>
-          <label class="ctl-inline"><input id="chk-cvd" type="checkbox"> Colour-blind palette</label>
-        </div>
-        <div id="legend" class="legend" aria-live="polite"></div>
-        <details class="ctx">
-          <summary>Reference layers</summary>
-          <label><input type="checkbox" data-ctx="wea" checked> 2024 Wind Energy Areas <span class="muted">(rescinded 2025)</span></label>
-          <label><input type="checkbox" data-ctx="call_area" checked> 2022 Call Areas</label>
-          <label><input type="checkbox" data-ctx="cable" checked> Submarine cables</label>
-          <label><input type="checkbox" data-ctx="county"> Coastal counties</label>
-          <label><input type="checkbox" data-ctx="port" checked> Ports</label>
-        </details>
+        <div id="legend-wind" class="legend-block">
+          <div class="legend-title">Proposed wind areas</div>
+          <div class="legend-row"><span class="key-wea"></span><span>2024 federal proposals <span class="muted">(cancelled 2025)</span></span></div>
+          <div class="legend-row"><span class="key-off" id="key-off"></span><span>Off-limits: military &amp; shipping lanes</span></div>
+          <div class="legend-row"><span class="key-farm"></span><span>Your wind farm</span></div>
         </div>
       </div>
 
-      <div id="hint" class="hint" hidden>Click and drag on the map to draw a footprint</div>
-      <div id="tip" class="tip" hidden></div>
+      <div id="hint" class="hint" hidden>Click and drag on the map to draw your wind farm</div>
     </section>
 
-    <aside class="panel" aria-label="Results">
-      <div id="empty" class="card intro">
-        <h2>What's in this ocean space?</h2>
-        <p>Draw a box where a wind farm might go. You'll see, instantly:</p>
-        <ul>
-          <li>how NOAA's 2023 siting model rated the area, and why</li>
-          <li>how much of the most important fishing ground it covers</li>
-          <li>which ports are closest and what they land</li>
-          <li>the coastal county economies tied to those ports</li>
-        </ul>
-        <p class="muted small">Model data covers the 2022 Coos Bay and Brookings Call Areas. Drag the box to move it, or drag a corner to resize.</p>
-      </div>
+    <aside class="panel" aria-label="Your wind farm">
+      <section class="card step" id="step-size">
+        <h2><span class="num">1</span>How big?</h2>
+        <input id="rng-size" type="range" min="0" max="11" step="1" aria-describedby="size-out">
+        <div class="size-out" id="size-out" aria-live="polite"></div>
+        <p class="small muted">For scale: the 2024 Coos Bay proposal was about 96 square miles.</p>
+      </section>
 
-      <div id="results" hidden>
-        <section class="card">
-          <div class="card-head">
-            <h2>Footprint</h2>
-            <span class="tag measured" title="Computed directly from mapped data">measured</span>
-          </div>
-          <div class="tiles" id="tiles"></div>
-          <p class="note" id="coverage-note"></p>
-          <dl class="facts" id="facts"></dl>
-        </section>
+      <section class="card step" id="step-place">
+        <h2><span class="num">2</span>Where?</h2>
+        <div class="place-btns">
+          <button id="btn-random" class="btn primary">Random spot</button>
+          <button id="btn-draw" class="btn" aria-pressed="false">Draw my own</button>
+        </div>
+        <p class="small muted">Drag the farm on the map to move it. Or try a 2024 proposal:
+          <button class="linkbtn" data-preset="coos">Coos Bay</button> ·
+          <button class="linkbtn" data-preset="brookings">Brookings</button></p>
+        <p class="note warn" id="place-note" hidden></p>
+      </section>
 
-        <section class="card">
-          <div class="card-head">
-            <h2>Siting suitability</h2>
-            <span class="tag modelled" title="NOAA NCCOS relative suitability model, 2023">modelled · relative</span>
-          </div>
-          <p class="small muted">Share of the footprint in each NCCOS category. Categories are quantiles within each submodel: compare <em>mixes</em>, not raw scores across rows.</p>
-          <div id="mix"></div>
-          <div class="legend inline" id="mix-legend"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>Fishing grounds</h2>
-            <span class="tag modelled">modelled · relative</span>
-          </div>
-          <div id="fishing"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>Ports nearby</h2>
-            <span class="tag context" title="Port totals for all fishing areas, not revenue inside the box">context</span>
-          </div>
-          <div id="ports"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>County economies</h2>
-            <span class="tag context">context</span>
-          </div>
-          <div id="counties"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>Capacity, jobs &amp; spending</h2>
-            <span class="tag scenario" title="Illustrative; depends on your assumption">scenario</span>
-          </div>
-          <div id="capacity"></div>
-        </section>
-
-        <p class="small muted foot">Sources: NOAA NCCOS (NCEI 0306723), ODFW 2024 landings, U.S. Census CBP &amp; NES 2023, NREL 2016 Oregon jobs study, ETOPO1. Planning and discussion only; not for regulatory, legal or navigational use. <a href="methods.html">Methods &amp; caveats</a></p>
-      </div>
+      <section id="results" aria-live="polite">
+        <div class="card step" id="step-empty">
+          <h2><span class="num">3</span>What could it mean?</h2>
+          <p class="muted">Place a wind farm to see what it could mean for fishing, nearby ports, electricity and jobs.</p>
+        </div>
+        <div id="impact" hidden>
+          <h2 class="impact-title"><span class="num">3</span>What could it mean?</h2>
+          <article class="card impact" id="imp-fishing"></article>
+          <article class="card impact" id="imp-ports"></article>
+          <article class="card impact" id="imp-power"></article>
+          <article class="card impact" id="imp-jobs"></article>
+          <p class="small muted foot">Rough estimates for discussion, not predictions. Fishing map: NOAA 2023 study combining nine
+            fisheries. Landings: ODFW 2024. Jobs: NREL 2016 Oregon study.
+            <a href="methods.html">How we estimate</a> · <a href="research.html" id="link-detail2">See all the numbers</a></p>
+        </div>
+      </section>
     </aside>
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/simple.js"></script>
 </body>
 </html>

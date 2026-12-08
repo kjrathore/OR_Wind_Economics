@@ -55,6 +55,23 @@ export class HexStore {
     return out;
   }
 
+  // Indices of hexes whose centroid falls inside a polygon ring [[lon, lat], ...] (even-odd rule).
+  selectPolygon(ring) {
+    const xs = ring.map((c) => c[0]), ys = ring.map((c) => c[1]);
+    const cand = this.select([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    const { lon, lat } = this.col;
+    const m = ring.length;
+    return cand.filter((i) => {
+      const x = lon[i], y = lat[i];
+      let inside = false;
+      for (let a = 0, b = m - 1; a < m; b = a++) {
+        const [xa, ya] = ring[a], [xb, yb] = ring[b];
+        if ((ya > y) !== (yb > y) && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) inside = !inside;
+      }
+      return inside;
+    });
+  }
+
   // Nearest hex centroid to a point, or -1 if none within ~250 m (used for hover).
   nearest(lon0, lat0) {
     const [w, s, e, n] = this.meta.bbox;
@@ -74,7 +91,14 @@ export class HexStore {
 
   // Summary of a footprint: area, mean score per layer, category mix, siting context.
   summarize(bbox) {
-    const idx = this.select(bbox);
+    return this.summarizeIdx(this.select(bbox));
+  }
+
+  summarizePolygon(ring) {
+    return this.summarizeIdx(this.selectPolygon(ring));
+  }
+
+  summarizeIdx(idx) {
     const c = this.col;
     const k = idx.length;
     const nCat = this.categories.length;

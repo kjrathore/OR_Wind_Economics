@@ -43,6 +43,10 @@ CATEGORY_RGB = [(215, 48, 39), (244, 140, 50), (250, 220, 70), (166, 217, 106), 
 # Colour-blind-safe alternative: grey for constrained + one-hue blue ordinal ramp (validated, dataviz skill)
 CVD_RGB = [(122, 121, 116), (134, 182, 239), (85, 152, 231), (42, 120, 214), (28, 92, 171), (16, 66, 129)]
 
+# Simple view: one-hue amber ramp (darkest = most fished) that stays visible on the blue ocean basemap
+FISHING_RGB = [(166, 64, 18), (222, 112, 46), (244, 168, 102), (250, 214, 176)]
+OFFLIMITS_RGB = (64, 63, 60)
+
 PIXEL_M = 100  # overlay resolution in EPSG:3857 metres
 
 
@@ -220,6 +224,36 @@ def render_layers(grid, meta):
             Image.fromarray(rgba, "RGBA").save(out / f"{col}{suffix}.png", optimize=True)
         meta["overlays"][col] = {"file": f"layers/{col}.png", "file_cvd": f"layers/{col}_cvd.png", "label": label,
                                  "legend": "nccos_categories" if has_cat else ("constraint" if col == "constraint" else "quintiles")}
+
+    # Plain-language layers for the simple view (index.html)
+    # Fishing activity: NCCOS fisheries submodel categories flipped so darker = more fishing.
+    # "Low" wind suitability is the top fishing-importance class; "High" (least fishing) stays clear.
+    fish_level = {"Low": 0, "Moderately Low": 1, "Moderate": 2, "Moderately High": 3}
+    band = rasterio.features.rasterize(
+        zip(g.geometry, g["fisheries_cat"].map(fish_level).fillna(255).astype(int)),
+        out_shape=(h, w), transform=transform, fill=255, dtype="uint8")
+    ramp = np.array(FISHING_RGB + [(0, 0, 0)] * (256 - len(FISHING_RGB)), dtype=np.uint8)
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba[..., :3] = ramp[band]
+    rgba[..., 3] = np.where(band == 255, 0, 255)
+    Image.fromarray(rgba, "RGBA").save(out / "fishing.png", optimize=True)
+
+    # Off-limits (DoD exclusion / shipping fairway) as diagonal hatching, so fishing shows through.
+    band = rasterio.features.rasterize(
+        zip(g.geometry, np.where(g["constraint"] == 0, 1, 0)),
+        out_shape=(h, w), transform=transform, fill=0, dtype="uint8")
+    yy, xx = np.indices((h, w))
+    stripe = (xx + yy) % 5 < 2
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba[..., :3] = OFFLIMITS_RGB
+    rgba[..., 3] = np.where((band == 1) & stripe, 200, 0)
+    Image.fromarray(rgba, "RGBA").save(out / "offlimits.png", optimize=True)
+
+    meta["simple_layers"] = {
+        "fishing": {"file": "layers/fishing.png", "colors": [f"#{r:02x}{g_:02x}{b:02x}" for r, g_, b in FISHING_RGB],
+                    "labels": ["Most fished", "Often fished", "Sometimes fished", "Lightly fished"]},
+        "offlimits": {"file": "layers/offlimits.png", "color": "#{:02x}{:02x}{:02x}".format(*OFFLIMITS_RGB)},
+    }
 
 
 def main():

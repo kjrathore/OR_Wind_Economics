@@ -428,5 +428,26 @@
    "label": "Constraints (0 = DoD exclusion / shipping fairway)",
    "legend": "constraint"
   }
+ },
+ "simple_layers": {
+  "fishing": {
+   "file": "layers/fishing.png",
+   "colors": [
+    "#a64012",
+    "#de702e",
+    "#f4a866",
+    "#fad6b0"
+   ],
+   "labels": [
+    "Most fished",
+    "Often fished",
+    "Sometimes fished",
+    "Lightly fished"
+   ]
+  },
+  "offlimits": {
+   "file": "layers/offlimits.png",
+   "color": "#403f3c"
+  }
  }
 }
